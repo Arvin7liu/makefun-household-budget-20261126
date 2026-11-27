@@ -1,17 +1,20 @@
 # Fold
 
-Fold is a static household budget site for the make.fun bounty `best-household-budget-site-20261126-1457`. Open `app/index.html` in Chrome or serve the `app/` directory with any static file server.
+Fold is a household budgeting site for the make.fun bounty `best-household-budget-site-20261126-1457`. Open `app/index.html` in Chrome or serve `app/` with a local static file server. Fold runs offline from those files and saves your ledger in this browser’s `localStorage`.
 
-Set the budget month to review cash flow, record transactions, compare spending with envelope limits, check savings goals, or log recurring bills. Reports cover the selected month and the five preceding months. The planner includes a 50/30/20 split and a fixed-APR payoff estimate.
+- **Overview and Transactions** show the selected month’s cash flow and let you record, edit, and filter income and expenses.
+- **Envelopes, Savings goals, and Recurring bills** track category limits, savings progress, and scheduled expenses.
+- **Reports and Planner** compare six months of cash flow and category spending, show actual spending against a 50/30/20 plan, and estimate fixed-APR debt payoff.
+- **Settings** lets you relabel amounts in another currency, export or import a JSON backup, and replace the current ledger with a blank or example ledger.
 
-The included example household is fictional. Use **Settings → Start a blank ledger** to enter your own figures. The app uses browser localStorage and has no external dependencies or connections. Download a JSON backup from Settings when you need to keep a separate copy. Currency selection relabels existing amounts and does not perform conversion.
+The **Example household** banner identifies the fictional sample figures. To enter your own numbers, choose **Start a blank ledger** in Settings.
 
 ## Dossier
 
-The four browser captures are listed in `shots.json`. To regenerate the dossier with the vendored make.fun library, run the following with Node.js 22.18 or later and an empty destination.
+The four browser captures are listed in `shots.json`. From the repository root, run the following with Node.js 22.18 or later to build the dossier from `app/` and `screenshots/`.
 
 ```sh
-MAKEFUN_OUTPUT_DIR=/tmp/fold-output node main.ts
+fold_output=$(mktemp -d)
+MAKEFUN_OUTPUT_DIR="$fold_output" node main.ts && cp "$fold_output/dossier.json" dossier.json
 ```
 
-`dossier.json` at the repository root is a copy of the generated dossier. The release inputs are in `app/` and `screenshots/`.

@@ -1,6 +1,6 @@
 [
   { "file": "1-overview.jpg", "path": "#dashboard", "viewport": { "width": 1280, "height": 800 } },
-  { "file": "2-transactions.jpg", "path": "#transactions", "viewport": { "width": 1280, "height": 800 } },
+  { "file": "2-reports.jpg", "path": "#reports", "viewport": { "width": 1280, "height": 800 } },
   { "file": "3-planner.jpg", "path": "#planner", "viewport": { "width": 1280, "height": 800 } },
   { "file": "4-bills-phone.jpg", "path": "#bills", "viewport": { "width": 390, "height": 844 } }
 ]

@@ -7,6 +7,9 @@ let noticeTimer;
 const view = document.querySelector('#view');
 const monthInput = document.querySelector('#month');
 const editor = document.querySelector('#editor');
+const navigation = document.querySelector('#navigation');
+navigation.innerHTML = pages.map(([route, title, icon]) =>
+  `<a href="#${route}"><span aria-hidden="true">${icon}</span>${title}</a>`).join('');
 
 function notify(message) {
   const notice = editor.open ? editor.querySelector('.form-notice') : document.querySelector('#notice');
@@ -28,31 +31,30 @@ function save(next, message) {
   return true;
 }
 
-function filterTransactions() {
+function filterTransactions({ rows } = monthSummary(ledger, month)) {
   const search = document.querySelector('#search').value.trim().toLowerCase();
   const kind = document.querySelector('#kind').value;
   const category = document.querySelector('#category').value;
-  const { rows } = monthSummary(ledger, month);
-  document.querySelector('#results').innerHTML = transactionTable(rows.filter(row =>
+  const matches = rows.filter(row =>
     row.label.toLowerCase().includes(search) &&
     (kind === 'All types' || row.kind === kind) &&
-    (category === 'All categories' || row.category === category)), true);
+    (category === 'All categories' || row.category === category));
+  let status = '';
+  if (!rows.length) status = 'No transactions this month. Add a transaction or choose another month.';
+  else if (!matches.length) status = 'No transactions match your filters. Try a different search, type, or category.';
+  else if (matches.length !== rows.length) status = `Showing ${matches.length} of ${rows.length} transactions.`;
+  document.querySelector('#transaction-status').textContent = status;
+  document.querySelector('#results').innerHTML = matches.length ? transactionTable(matches, true) : '';
 }
 
 function render() {
   monthInput.value = month;
   document.querySelector('#data-label').innerHTML = ledger.example
-    ? '<span class="data-dot"></span><strong>Example household</strong><span class="sample-copy">Sample numbers · replace with yours</span>'
+    ? '<strong>Example household</strong><span class="sample-copy">Sample numbers. Start fresh in <a href="#settings">Settings</a>.</span>'
     : '<span class="data-dot"></span><strong>Local ledger</strong>';
-  document.querySelector('#navigation').innerHTML = pages.map(([route, title, icon]) =>
-    `<a href="#${route}" ${route === page ? 'aria-current="page"' : ''}><span aria-hidden="true">${icon}</span>${title}</a>`).join('');
-  const nav = document.querySelector('#navigation');
-  const active = nav.querySelector('[aria-current]');
-  if (nav.scrollWidth > nav.clientWidth) {
-    nav.scrollLeft += active.getBoundingClientRect().left - nav.getBoundingClientRect().left - 3;
-  }
-  view.innerHTML = views[page](monthSummary(ledger, month));
-  if (page === 'transactions') filterTransactions();
+  const summary = monthSummary(ledger, month);
+  view.innerHTML = views[page](summary);
+  if (page === 'transactions') filterTransactions(summary);
   if (page === 'planner') {
     calculate(document.querySelector('#split'));
     if (ledger.example) calculate(document.querySelector('#debt'));
@@ -63,6 +65,14 @@ function route() {
   if (location.hash === '#content' && page) return;
   const requested = location.hash.slice(1);
   page = pages.some(([name]) => name === requested) ? requested : 'dashboard';
+  navigation.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  const active = navigation.querySelector(`a[href="#${page}"]`);
+  active.setAttribute('aria-current', 'page');
+  const strip = navigation.getBoundingClientRect();
+  const tab = active.getBoundingClientRect();
+  if (tab.left < strip.left || tab.right > strip.right) {
+    navigation.scrollLeft += tab.left - strip.left - (strip.width - tab.width) / 2;
+  }
   render();
   window.scrollTo(0, 0);
   if (location.hash) document.querySelector('#content').focus({ preventScroll: true });
@@ -122,10 +132,11 @@ function saveRecord(form) {
   }
   if (row.bill && (old.date !== row.date || row.kind !== 'Expense')) delete row.bill;
   const list = old ? ledger[group].map(item => item.id === old.id ? row : item) : [...ledger[group], row];
-  if (save({ ...ledger, [group]: list }, 'Saved locally.')) {
+  if (save({ ...ledger, [group]: list })) {
     if (group === 'transactions') month = row.date.slice(0, 7);
     editor.close();
     render();
+    notify('Saved on this device.');
   }
 }
 
@@ -133,9 +144,8 @@ function calculate(form) {
   const values = new FormData(form);
   if (form.id === 'split') {
     const income = Math.round(Number(values.get('income')) * 100);
-    const needs = Math.round(income * .5);
-    const wants = Math.round(income * .3);
-    form.querySelector('output').innerHTML = `<div class="split-results"><span>Needs<strong>${money(needs)}</strong></span><span>Wants<strong>${money(wants)}</strong></span><span>Savings<strong>${money(income - needs - wants)}</strong></span></div>`;
+    const [needs, wants, savings] = splitIncome(income);
+    form.querySelector('output').innerHTML = `<span class="split-results"><span>Needs<strong>${money(needs)}</strong></span><span>Wants<strong>${money(wants)}</strong></span><span>Savings<strong>${money(savings)}</strong></span></span>`;
   } else {
     const result = payoff(Math.round(Number(values.get('balance')) * 100), Number(values.get('apr')), Math.round(Number(values.get('payment')) * 100));
     form.querySelector('output').textContent = result
@@ -167,16 +177,20 @@ document.addEventListener('click', event => {
     if (save({ ...ledger, transactions: [...ledger.transactions, row] }, 'Bill logged as an expense.')) render();
   }
   if (action === 'cancel') editor.close();
-  if (action === 'delete' && confirm('Delete this record?')) {
+  if (action === 'delete') {
     const form = editor.querySelector('form');
     const { group: collection, id: recordId } = form.dataset;
-    if (save({ ...ledger, [collection]: ledger[collection].filter(row => row.id !== Number(recordId)) }, 'Record deleted.')) {
+    const { title } = records[collection];
+    if (!confirm(`Delete this ${title}?`)) return;
+    if (save({ ...ledger, [collection]: ledger[collection].filter(row => row.id !== Number(recordId)) })) {
       editor.close();
       render();
+      notify('Deleted from this ledger.');
     }
   }
-  if ((action === 'example' || action === 'blank') && confirm('Replace the current ledger?')) {
+  if (action === 'example' || action === 'blank') {
     const example = action === 'example';
+    if (!confirm(`Replace the current ledger with ${example ? 'the example household’s sample data' : 'a blank ledger'}?`)) return;
     if (save(newLedger(example), example ? 'Example household restored.' : 'Blank ledger ready.')) {
       month = example ? sampleMonth : localMonth();
       render();

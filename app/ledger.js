@@ -40,15 +40,23 @@ function newLedger(example) {
     ['26', 'Clothing', 'Expense', 'Lifestyle', 140]
   ];
   const past = [
-    ['2026-06', 5350, 3120], ['2026-07', 5500, 3450], ['2026-08', 5400, 3385],
-    ['2026-09', 5650, 3790], ['2026-10', 5550, 3240]
+    // Month, income, total expenses, food, transport, utilities, lifestyle.
+    ['2026-06', 5350, 3120, 585, 230, 97, 325],
+    ['2026-07', 5500, 3450, 669, 255, 153, 398],
+    ['2026-08', 5400, 3385, 650, 280, 188, 367],
+    ['2026-09', 5650, 3790, 735, 294, 166, 490],
+    ['2026-10', 5550, 3240, 590, 251, 120, 380]
   ];
-  for (const [month, income, expenses] of past) {
-    ledger.transactions.push(
-      { id: ++id, label: 'Monthly income', date: month + '-01', kind: 'Income', category: 'Other', amount: income * 100 },
-      { id: ++id, label: 'Rent', date: month + '-02', kind: 'Expense', category: 'Housing', amount: 165000 },
-      { id: ++id, label: 'Household spending', date: month + '-26', kind: 'Expense', category: 'Other', amount: (expenses - 1650) * 100 }
-    );
+  for (const [month, income, expenses, food, transport, utilities, lifestyle] of past) {
+    const housing = 1650;
+    const other = expenses - housing - food - transport - utilities - lifestyle;
+    const spending = { Housing: housing, Food: food, Transport: transport, Utilities: utilities, Lifestyle: lifestyle, Other: other };
+    ledger.transactions.push({ id: ++id, label: 'Monthly income', date: month + '-01', kind: 'Income', category: 'Other', amount: income * 100 });
+    for (const [category, amount] of Object.entries(spending)) {
+      const label = category === 'Housing' ? 'Rent' : category + ' expenses';
+      const date = month + (category === 'Housing' ? '-02' : '-26');
+      ledger.transactions.push({ id: ++id, label, date, kind: 'Expense', category, amount: amount * 100 });
+    }
   }
   for (const [day, label, kind, category, amount] of rows) {
     ledger.transactions.push({ id: ++id, date: sampleMonth + '-' + day, label, kind, category, amount: amount * 100 });
@@ -137,6 +145,12 @@ function billDate(month, day) {
   const [year, number] = month.split('-').map(Number);
   const last = new Date(Date.UTC(year, number, 0)).getUTCDate();
   return month + '-' + String(Math.min(day, last)).padStart(2, '0');
+}
+
+function splitIncome(income) {
+  const needs = Math.round(income * .5);
+  const wants = Math.round(income * .3);
+  return [needs, wants, income - needs - wants];
 }
 
 function payoff(balance, apr, payment) {
