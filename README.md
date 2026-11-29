@@ -1,3 +1,9 @@
+[![make.fun · best-household-budget-site-20261126-1457](https://make.fun/badge/best-household-budget-site-20261126-1457.svg)](https://make.fun/bounty/best-household-budget-site-20261126-1457?utm_source=github&utm_medium=readme&utm_campaign=best-household-budget-site-20261126-1457)
+[![rank](https://make.fun/badge/best-household-budget-site-20261126-1457/Arvin7liu/makefun-household-budget-20261126/rank.svg)](https://make.fun/bounty/best-household-budget-site-20261126-1457/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-household-budget-site-20261126-1457)
+[![reward](https://make.fun/badge/best-household-budget-site-20261126-1457/Arvin7liu/makefun-household-budget-20261126/reward.svg)](https://make.fun/bounty/best-household-budget-site-20261126-1457?utm_source=github&utm_medium=readme&utm_campaign=best-household-budget-site-20261126-1457)
+
+Entry for make.fun's [Make the best household budget site](https://make.fun/bounty/best-household-budget-site-20261126-1457) bounty.
+
 # Fold
 
 Fold is a household budgeting site for the make.fun bounty `best-household-budget-site-20261126-1457`. Open `app/index.html` in Chrome or serve `app/` with a local static file server. Fold runs offline from those files and saves your ledger in this browser’s `localStorage`.
